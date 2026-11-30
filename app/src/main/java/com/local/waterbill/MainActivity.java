@@ -181,7 +181,6 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 Intent send = new Intent(Intent.ACTION_SEND);
                 send.setType("text/plain");
-                send.putExtra(Intent.EXTRA_SUBJECT, "수도요금 정산 결과");
                 send.putExtra(Intent.EXTRA_TEXT, text);
                 Intent chooser = Intent.createChooser(send, "수도요금 정산 결과 공유");
                 try {

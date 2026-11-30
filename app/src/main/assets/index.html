@@ -425,7 +425,7 @@
       return;
     }
     if (navigator.share) {
-      navigator.share({ title: '수도요금 정산 결과', text }).catch(() => {});
+      navigator.share({ text }).catch(() => {});
       return;
     }
     showToast('이 기기에서는 공유 기능을 사용할 수 없습니다.');
