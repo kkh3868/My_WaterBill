@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f7f8">
+  <title>수도요금 계산</title>
+  <style>
+    :root { color-scheme: light; --bg:#f4f7f8; --card:#fff; --ink:#172b33; --muted:#71818a; --line:#e4ebed; --teal:#147d75; --teal2:#e6f4f1; --navy:#173b45; --orange:#b56d24; --red:#b94a48; --shadow:0 8px 24px rgba(24,55,64,.055); }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html { background:var(--bg); }
+    body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif; font-size:14px; line-height:1.5; padding-bottom:calc(22px + env(safe-area-inset-bottom)); }
+    button,input,select { font:inherit; }
+    button { cursor:pointer; }
+    .app { max-width:760px; margin:0 auto; padding:0 16px 28px; }
+    .topbar { display:flex; justify-content:space-between; align-items:center; padding:calc(14px + env(safe-area-inset-top)) 0 16px; }
+    .brand { display:flex; gap:11px; align-items:center; }
+    .brand-icon { width:42px; height:42px; border-radius:14px; color:#fff; background:linear-gradient(145deg,#1a9185,#116b67); display:grid; place-items:center; font-size:22px; box-shadow:0 6px 14px rgba(20,125,117,.2); }
+    .brand-title { font-size:17px; font-weight:800; letter-spacing:-.5px; }
+    .brand-sub { color:var(--muted); font-size:11px; margin-top:1px; }
+    .offline { border:1px solid #cde7e1; background:#eef8f5; color:#247568; border-radius:99px; padding:6px 9px; font-size:11px; font-weight:700; white-space:nowrap; }
+    .page-head { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin:5px 0 15px; }
+    h1 { font-size:24px; letter-spacing:-1px; line-height:1.2; margin:0; }
+    .subhead { color:var(--muted); font-size:12px; margin-top:6px; }
+    .month-select { border:1px solid var(--line); color:var(--navy); background:#fff; border-radius:12px; padding:10px 30px 10px 11px; max-width:155px; font-weight:700; font-size:12px; }
+    .kpis { display:grid; grid-template-columns:1.25fr 1fr 1fr; gap:9px; margin-bottom:13px; }
+    .kpi { padding:14px 12px; border:1px solid var(--line); border-radius:16px; background:var(--card); box-shadow:var(--shadow); min-width:0; }
+    .kpi.primary { background:linear-gradient(145deg,#164a52,#123840); border:0; color:#fff; }
+    .kpi-label { font-size:11px; color:var(--muted); font-weight:600; }
+    .primary .kpi-label { color:#c5dfdc; }
+    .kpi-value { font-size:20px; font-weight:850; letter-spacing:-.8px; margin-top:5px; white-space:nowrap; }
+    .kpi.primary .kpi-value { font-size:22px; }
+    .kpi-unit { font-size:11px; font-weight:600; opacity:.75; margin-left:2px; }
+    .kpi-note { font-size:10px; color:var(--muted); margin-top:4px; }
+    .primary .kpi-note { color:#c5dfdc; }
+    .tabs { display:flex; padding:4px; background:#e9eff0; border-radius:13px; gap:4px; margin-bottom:14px; }
+    .tab { flex:1; border:0; background:transparent; border-radius:10px; padding:10px; color:#71818a; font-size:13px; font-weight:750; }
+    .tab.active { background:#fff; color:var(--navy); box-shadow:0 2px 7px rgba(25,55,65,.08); }
+    .panel { background:var(--card); border:1px solid var(--line); border-radius:17px; box-shadow:var(--shadow); margin-bottom:13px; overflow:hidden; }
+    .panel-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:15px 16px 10px; }
+    .panel-title { margin:0; font-size:15px; font-weight:800; letter-spacing:-.3px; }
+    .panel-desc { color:var(--muted); font-size:11px; margin-top:3px; }
+    .panel-body { padding:8px 16px 16px; }
+    .settings-grid { display:grid; grid-template-columns:1fr 1fr; gap:11px; }
+    .field { display:block; min-width:0; }
+    .field span { display:block; color:#60727a; font-size:11px; font-weight:700; margin:0 0 6px 2px; }
+    .field input { width:100%; min-width:0; border:1px solid #dbe5e7; background:#f9fbfb; border-radius:11px; padding:12px 11px; color:var(--navy); font-size:15px; font-weight:750; outline:none; }
+    .field input:focus, .reading-input:focus { border-color:#62aaa2; box-shadow:0 0 0 3px rgba(20,125,117,.1); background:#fff; }
+    .calculated { background:#f2f7f7; border-radius:13px; padding:12px; margin-top:12px; display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+    .calc-cell small { display:block; color:var(--muted); font-size:10px; }
+    .calc-cell strong { display:block; font-size:16px; color:var(--navy); margin-top:2px; letter-spacing:-.4px; }
+    .rule-note { color:#72858a; font-size:10px; margin:11px 2px 0; line-height:1.55; }
+    .unit-heading { display:flex; align-items:center; justify-content:space-between; padding:4px 2px 10px; }
+    .count-pill { border:1px solid #cfe4df; background:#eff8f6; border-radius:99px; padding:5px 9px; color:#23786f; font-size:11px; font-weight:800; }
+    .units-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .unit-card { border:1px solid var(--line); background:#fff; border-radius:15px; padding:12px; min-width:0; box-shadow:0 3px 12px rgba(24,55,64,.035); }
+    .unit-top { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+    .unit-name { font-weight:850; font-size:15px; color:var(--navy); }
+    .discount-toggle { display:flex; gap:5px; align-items:center; font-size:11px; color:#75858a; font-weight:700; white-space:nowrap; }
+    .discount-toggle input { accent-color:var(--teal); width:17px; height:17px; margin:0; }
+    .unit-fields { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+    .unit-fields label { color:#75858a; font-size:10px; font-weight:700; min-width:0; }
+    .reading-input { width:100%; min-width:0; border:1px solid #e0e8e9; background:#f8fafb; border-radius:9px; padding:8px 7px; margin-top:4px; color:var(--navy); font-size:14px; font-weight:750; outline:none; }
+    .current-reading { margin-top:8px; padding:7px 8px; display:flex; justify-content:space-between; align-items:center; background:#f1f6f6; border-radius:9px; font-size:10px; color:#708187; }
+    .current-reading strong { color:var(--navy); font-size:12px; }
+    .unit-result { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:9px; }
+    .result-cell { min-width:0; }
+    .result-cell small { display:block; color:#7a888d; font-size:9px; white-space:nowrap; }
+    .result-cell strong { display:block; color:#536970; font-size:12px; font-weight:800; margin-top:1px; white-space:nowrap; }
+    .result-cell.total strong { color:var(--teal); font-size:14px; }
+    .unit-card.is-discount { border-color:#b8ded6; background:#fcfffe; }
+    .unit-card.is-discount .discount-toggle { color:#23786f; }
+    .summary-grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; padding:0 16px 15px; }
+    .summary-box { padding:11px 12px; background:#f5f8f8; border-radius:12px; }
+    .summary-box small { color:#74848a; font-size:10px; display:block; }
+    .summary-box strong { display:block; margin-top:3px; color:var(--navy); font-size:16px; font-weight:850; }
+    .summary-box.emphasis { background:#eaf5f2; }
+    .summary-box.emphasis strong { color:#147d75; }
+    .total-line { display:flex; justify-content:space-between; padding:10px 16px; border-top:1px solid var(--line); color:#61747a; font-size:12px; }
+    .total-line strong { color:var(--navy); }
+    .bottom-actions { display:flex; gap:8px; padding:0 0 12px; }
+    .btn { border:0; border-radius:12px; padding:12px 14px; font-size:12px; font-weight:800; }
+    .btn.primary { background:var(--teal); color:#fff; }
+    .btn.secondary { background:#eaf1f2; color:#47616a; }
+    .btn.ghost { background:#fff; border:1px solid var(--line); color:#667a80; }
+    .btn.small { padding:9px 11px; }
+    .history-list { display:grid; gap:9px; padding:0 16px 16px; }
+    .history-item { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:13px; border:1px solid var(--line); border-radius:13px; background:#fff; }
+    .history-date { font-weight:850; color:var(--navy); }
+    .history-meta { color:var(--muted); font-size:10px; margin-top:3px; }
+    .history-sum { text-align:right; white-space:nowrap; }
+    .history-sum strong { display:block; font-size:15px; color:var(--teal); }
+    .history-sum small { color:var(--muted); font-size:10px; }
+    .empty { text-align:center; color:var(--muted); padding:24px; font-size:12px; }
+    .footer-note { color:#91a0a4; font-size:10px; text-align:center; padding:12px 10px 0; line-height:1.6; }
+    .hidden { display:none !important; }
+    .toast { position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom)); transform:translate(-50%,20px); background:#1a373e; color:#fff; padding:11px 15px; border-radius:12px; font-size:12px; opacity:0; pointer-events:none; transition:.2s; z-index:20; max-width:90vw; text-align:center; box-shadow:0 8px 20px rgba(0,0,0,.18); }
+    .toast.show { opacity:1; transform:translate(-50%,0); }
+    @media(max-width:430px) { .app{padding-left:12px;padding-right:12px} .kpis{gap:6px}.kpi{padding:12px 9px}.kpi-value{font-size:17px}.kpi.primary .kpi-value{font-size:19px}.units-grid{grid-template-columns:1fr}.unit-card{padding:12px 14px}.unit-fields{grid-template-columns:1fr 1fr}.month-select{max-width:138px;padding-left:8px;padding-right:23px} }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">💧</div>
+        <div><div class="brand-title">우리집 수도요금</div><div class="brand-sub">검침 · 감면 · 세대별 정산</div></div>
+      </div>
+      <div class="offline">● 로컬 전용</div>
+    </header>
+
+    <div class="page-head">
+      <div><h1>수도요금 정산</h1><div class="subhead" id="selectedDateLabel">월별 검침 내역을 관리합니다.</div></div>
+      <select class="month-select" id="monthSelect" aria-label="정산 월 선택"></select>
+    </div>
+
+    <section class="kpis" id="kpiSection">
+      <div class="kpi primary"><div class="kpi-label">이번 달 청구 합계</div><div class="kpi-value" id="kpiTotal">0원</div><div class="kpi-note">기본료 포함 · 18세대</div></div>
+      <div class="kpi"><div class="kpi-label">총 사용량</div><div class="kpi-value" id="kpiUsage">0<span class="kpi-unit">톤</span></div><div class="kpi-note">전체 세대 합산</div></div>
+      <div class="kpi"><div class="kpi-label">감면 대상</div><div class="kpi-value" id="kpiDiscount">0<span class="kpi-unit">가구</span></div><div class="kpi-note" id="kpiDiscountEach">가구당 0원</div></div>
+    </section>
+
+    <nav class="tabs" aria-label="화면 탭">
+      <button class="tab active" id="tabCalc" type="button">이번 달 정산</button>
+      <button class="tab" id="tabHistory" type="button">월별 내역</button>
+    </nav>
+
+    <main id="calcPanel">
+      <section class="panel">
+        <div class="panel-head"><div><h2 class="panel-title">공통 요금 설정</h2><div class="panel-desc">상수도 고지서의 금액을 입력하세요.</div></div><span class="count-pill" id="discountCountPill">감면 0가구</span></div>
+        <div class="panel-body">
+          <div class="settings-grid">
+            <label class="field"><span>수도요금 (원)</span><input id="waterBillInput" type="number" min="0" step="1" inputmode="numeric"></label>
+            <label class="field"><span>사전감면 총액 (원)</span><input id="preDiscountInput" type="number" min="0" step="1" inputmode="numeric"></label>
+            <label class="field"><span>세대 기본료 (원)</span><input id="baseFeeInput" type="number" min="0" step="500" inputmode="numeric"></label>
+            <div class="field"><span>기준 사용량</span><div class="field input-readonly"><input id="usageTotalInput" type="text" readonly value="0톤"></div></div>
+          </div>
+          <div class="calculated">
+            <div class="calc-cell"><small>총 수도요금 (수도요금 + 사전감면)</small><strong id="combinedWater">0원</strong></div>
+            <div class="calc-cell"><small>계산된 수도단가</small><strong id="unitPrice">0원 / 톤</strong></div>
+            <div class="calc-cell"><small>감면 대상 가구 수</small><strong id="discountCount">0가구</strong></div>
+            <div class="calc-cell"><small>가구당 감면액 (500원 단위)</small><strong id="discountEach">0원</strong></div>
+          </div>
+          <div class="rule-note">엑셀 계산 규칙 적용: 수도단가 = (수도요금 + 사전감면) ÷ 총 사용량. 가구별 수도료는 원 단위 반올림 후 500원 단위로 정산하며, 감면 후 금액이 음수이면 0원으로 처리합니다.</div>
+        </div>
+      </section>
+
+      <div class="unit-heading"><div><h2 class="panel-title">세대별 검침 입력</h2><div class="panel-desc">전월 검침값과 이번 달 사용량을 입력하세요.</div></div><span class="count-pill">총 18세대</span></div>
+      <div class="units-grid" id="unitsContainer"></div>
+
+      <section class="panel" style="margin-top:13px">
+        <div class="panel-head"><div><h2 class="panel-title">정산 요약</h2><div class="panel-desc">엑셀의 최종 합계 계산 방식과 동일합니다.</div></div></div>
+        <div class="summary-grid">
+          <div class="summary-box"><small>감면 전 수도료 합계</small><strong id="sumWaterRounded">0원</strong></div>
+          <div class="summary-box"><small>감면 반영 수도료 합계</small><strong id="sumNet">0원</strong></div>
+          <div class="summary-box"><small>세대 기본료 합계</small><strong id="sumBase">0원</strong></div>
+          <div class="summary-box emphasis"><small>최종 청구 합계</small><strong id="sumFinal">0원</strong></div>
+        </div>
+        <div class="total-line"><span>총 사용량</span><strong id="sumUsage">0톤</strong></div>
+        <div class="total-line"><span>가구별 최종 합계 산식</span><strong>감면 후 수도료 + 기본료</strong></div>
+      </section>
+
+      <div class="bottom-actions">
+        <button class="btn primary" id="newMonthBtn" type="button" style="flex:1">＋ 다음 달 만들기</button>
+        <button class="btn secondary" id="exportBtn" type="button">백업 저장</button>
+        <button class="btn ghost" id="importBtn" type="button">백업 복원</button>
+        <input id="importFile" type="file" accept="application/json,.json" class="hidden">
+      </div>
+    </main>
+
+    <section id="historyPanel" class="panel hidden">
+      <div class="panel-head"><div><h2 class="panel-title">월별 정산 내역</h2><div class="panel-desc">저장된 월을 선택하면 해당 검침값을 다시 볼 수 있습니다.</div></div><button class="btn secondary small" id="historyNewBtn" type="button">＋ 새 달</button></div>
+      <div class="history-list" id="historyList"></div>
+    </section>
+
+    <div class="footer-note">모든 계산과 저장은 이 휴대폰 안에서 처리됩니다.<br>앱 삭제 전 백업 저장을 권장합니다.</div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  'use strict';
+  const HOUSES = [101,102,103,105,106,107,201,202,203,205,206,207,301,302,303,305,306,307];
+  const STORE_KEY = 'local_waterbill_state_v1';
+  const discounted6 = [101,103,107,203,206,305];
+  const discounted5 = [101,103,107,203,206];
+
+  const seedMonths = [
+    {
+      id:'2026-10-01', waterBill:189560, preDiscount:98940, baseFee:18000,
+      units:[
+        [101,1255,10],[102,446,10],[103,3181,17],[105,3390,1],[106,2393,10],[107,266,7],
+        [201,3639,0],[202,143,3],[203,121,2],[205,1339,11],[206,951,17],[207,348,0],
+        [301,1009,4],[302,4766,12],[303,664,4],[305,906,15],[306,3204,17],[307,7841,26]
+      ].map(([house,previous,usage]) => ({house,previous,usage,discounted:discounted6.includes(house)}))
+    },
+    {
+      id:'2026-10-31', waterBill:145310, preDiscount:98940, baseFee:18000,
+      units:[
+        [101,1265,14],[102,456,10],[103,3198,7],[105,3391,1],[106,2403,15],[107,273,7],
+        [201,3639,0],[202,146,3],[203,123,0],[205,1350,9],[206,968,16],[207,348,0],
+        [301,1013,4],[302,4778,10],[303,668,3],[305,921,1],[306,3221,21],[307,7867,26]
+      ].map(([house,previous,usage]) => ({house,previous,usage,discounted:discounted6.includes(house)}))
+    },
+    {
+      id:'2026-11-30', waterBill:224150, preDiscount:82450, baseFee:18000,
+      units:[
+        [101,1279,13],[102,466,13],[103,3205,6],[105,3392,4],[106,2418,14],[107,280,6],
+        [201,3639,0],[202,149,2],[203,123,3],[205,1359,9],[206,984,14],[207,348,4],
+        [301,1017,3],[302,4788,10],[303,671,4],[305,922,0],[306,3242,19],[307,7893,27]
+      ].map(([house,previous,usage]) => ({house,previous,usage,discounted:discounted5.includes(house)}))
+    }
+  ];
+
+  let state = loadState();
+  let activeTab = 'calc';
+  let toastTimer = null;
+  const $ = (id) => document.getElementById(id);
+  const money = (n) => `${Math.round(Number(n)||0).toLocaleString('ko-KR')}원`;
+  const number = (n) => Math.round(Number(n)||0).toLocaleString('ko-KR');
+  const round500 = (value) => Math.floor((Math.max(0, Number(value)||0) / 500) + 0.5) * 500;
+  const safeDate = (id) => {
+    const [y,m,d] = String(id).split('-').map(Number);
+    return `${y}년 ${m}월 ${d}일`;
+  };
+  const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.months) && parsed.months.length) return parsed;
+      }
+    } catch (e) { /* Use the embedded starting data if the local data is unavailable. */ }
+    return {schemaVersion:1, selectedId:'2026-11-30', months:seedMonths};
+  }
+  function persist() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+    catch (e) { showToast('휴대폰 저장 공간을 확인해 주세요.'); }
+  }
+  function selectedMonth() {
+    return state.months.find(m => m.id === state.selectedId) || state.months[state.months.length - 1];
+  }
+  function calc(month) {
+    const usageTotal = month.units.reduce((s,u) => s + Math.max(0, Number(u.usage)||0), 0);
+    const combinedWater = Math.max(0, Number(month.waterBill)||0) + Math.max(0, Number(month.preDiscount)||0);
+    const unitPrice = usageTotal > 0 ? combinedWater / usageTotal : 0;
+    const discountCount = month.units.filter(u => u.discounted).length;
+    const averageDiscount = discountCount > 0 ? Math.round((Number(month.preDiscount)||0) / discountCount) : 0;
+    const discountEach = discountCount > 0 ? round500(averageDiscount) : 0;
+    const rows = month.units.map(u => {
+      const usage = Math.max(0, Number(u.usage)||0);
+      const waterRaw = Math.round(usage * unitPrice);
+      const appliedDiscount = u.discounted ? discountEach : 0;
+      const afterDiscount = Math.max(0, round500(Math.max(0, waterRaw - appliedDiscount)));
+      const waterRounded = round500(waterRaw);
+      return {
+        ...u, current:Math.max(0,Number(u.previous)||0)+usage, waterRaw, waterRounded,
+        appliedDiscount, afterDiscount, finalTotal:afterDiscount + Math.max(0,Number(month.baseFee)||0)
+      };
+    });
+    const sumWaterRounded = rows.reduce((s,r) => s + r.waterRounded, 0);
+    const sumNet = rows.reduce((s,r) => s + r.afterDiscount, 0);
+    const sumBase = month.units.length * Math.max(0,Number(month.baseFee)||0);
+    return {usageTotal,combinedWater,unitPrice,discountCount,discountEach,rows,sumWaterRounded,sumNet,sumBase,sumFinal:sumNet+sumBase};
+  }
+  function showToast(message) {
+    const el = $('toast'); el.textContent = message; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+  function renderMonthSelect() {
+    const select = $('monthSelect');
+    const sorted = [...state.months].sort((a,b) => a.id.localeCompare(b.id));
+    select.innerHTML = sorted.map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.id.slice(0,7).replace('-','.'))} · ${m.id.slice(8,10)}</option>`).join('');
+    select.value = state.selectedId;
+  }
+  function renderUnits(month) {
+    $('unitsContainer').innerHTML = month.units.map(u => `
+      <article class="unit-card ${u.discounted?'is-discount':''}" data-house-card="${u.house}">
+        <div class="unit-top"><div class="unit-name">${u.house}호</div><label class="discount-toggle"><input type="checkbox" data-house="${u.house}" data-field="discounted" ${u.discounted?'checked':''}> 감면 대상</label></div>
+        <div class="unit-fields">
+          <label>전월 검침값<input class="reading-input" type="number" min="0" step="1" inputmode="numeric" data-house="${u.house}" data-field="previous" value="${Math.max(0,Number(u.previous)||0)}"></label>
+          <label>사용량 (톤)<input class="reading-input" type="number" min="0" step="1" inputmode="numeric" data-house="${u.house}" data-field="usage" value="${Math.max(0,Number(u.usage)||0)}"></label>
+        </div>
+        <div class="current-reading"><span>금월 검침값 (자동)</span><strong data-result="current">-</strong></div>
+        <div class="unit-result">
+          <div class="result-cell"><small>감면 전 수도료</small><strong data-result="water">-</strong></div>
+          <div class="result-cell"><small>감면 반영 수도료</small><strong data-result="net">-</strong></div>
+          <div class="result-cell"><small>감면 적용액</small><strong data-result="discount">-</strong></div>
+          <div class="result-cell total"><small>최종 합계 (+ 기본료)</small><strong data-result="total">-</strong></div>
+        </div>
+      </article>`).join('');
+    renderResults();
+  }
+  function renderResults() {
+    const month = selectedMonth();
+    const c = calc(month);
+    $('selectedDateLabel').textContent = `${safeDate(month.id)} 기준 · 로컬 저장`;
+    $('kpiTotal').textContent = money(c.sumFinal);
+    $('kpiUsage').innerHTML = `${number(c.usageTotal)}<span class="kpi-unit">톤</span>`;
+    $('kpiDiscount').innerHTML = `${c.discountCount}<span class="kpi-unit">가구</span>`;
+    $('kpiDiscountEach').textContent = `가구당 ${money(c.discountEach)}`;
+    $('discountCountPill').textContent = `감면 ${c.discountCount}가구`;
+    $('usageTotalInput').value = `${number(c.usageTotal)}톤`;
+    $('combinedWater').textContent = money(c.combinedWater);
+    $('unitPrice').textContent = `${number(Math.round(c.unitPrice))}원 / 톤`;
+    $('discountCount').textContent = `${c.discountCount}가구`;
+    $('discountEach').textContent = money(c.discountEach);
+    $('sumWaterRounded').textContent = money(c.sumWaterRounded);
+    $('sumNet').textContent = money(c.sumNet);
+    $('sumBase').textContent = money(c.sumBase);
+    $('sumFinal').textContent = money(c.sumFinal);
+    $('sumUsage').textContent = `${number(c.usageTotal)}톤`;
+    c.rows.forEach(r => {
+      const card = document.querySelector(`[data-house-card="${r.house}"]`);
+      if (!card) return;
+      card.classList.toggle('is-discount', !!r.discounted);
+      card.querySelector('[data-result="current"]').textContent = number(r.current);
+      card.querySelector('[data-result="water"]').textContent = money(r.waterRounded);
+      card.querySelector('[data-result="net"]').textContent = money(r.afterDiscount);
+      card.querySelector('[data-result="discount"]').textContent = money(r.appliedDiscount);
+      card.querySelector('[data-result="total"]').textContent = money(r.finalTotal);
+    });
+  }
+  function renderInputs(month) {
+    $('waterBillInput').value = month.waterBill ?? 0;
+    $('preDiscountInput').value = month.preDiscount ?? 0;
+    $('baseFeeInput').value = month.baseFee ?? 18000;
+  }
+  function renderAll() {
+    const month = selectedMonth();
+    state.selectedId = month.id;
+    renderMonthSelect();
+    renderInputs(month);
+    renderUnits(month);
+    renderResults();
+    if (activeTab === 'history') renderHistory();
+  }
+  function renderHistory() {
+    const sorted = [...state.months].sort((a,b) => b.id.localeCompare(a.id));
+    $('historyList').innerHTML = sorted.map(m => {
+      const c = calc(m);
+      return `<div class="history-item"><div><div class="history-date">${escapeHtml(safeDate(m.id))}</div><div class="history-meta">사용 ${number(c.usageTotal)}톤 · 감면 ${c.discountCount}가구 · ${c.rows.length}세대</div></div><div class="history-sum"><strong>${money(c.sumFinal)}</strong><small>최종 청구 합계</small></div><button class="btn secondary small" type="button" data-open-month="${escapeHtml(m.id)}">열기</button></div>`;
+    }).join('') || '<div class="empty">저장된 월별 내역이 없습니다.</div>';
+  }
+  function changeTab(tab) {
+    activeTab = tab;
+    $('calcPanel').classList.toggle('hidden', tab !== 'calc');
+    $('historyPanel').classList.toggle('hidden', tab !== 'history');
+    $('tabCalc').classList.toggle('active', tab === 'calc');
+    $('tabHistory').classList.toggle('active', tab === 'history');
+    if (tab === 'history') renderHistory();
+  }
+  function createNextMonth() {
+    const source = selectedMonth();
+    const [y,m] = source.id.split('-').map(Number);
+    let nextDate = new Date(y, m + 1, 0); // Last day of the next calendar month.
+    let id = `${nextDate.getFullYear()}-${String(nextDate.getMonth()+1).padStart(2,'0')}-${String(nextDate.getDate()).padStart(2,'0')}`;
+    while (state.months.some(x => x.id === id)) {
+      nextDate = new Date(nextDate.getFullYear(), nextDate.getMonth()+2, 0);
+      id = `${nextDate.getFullYear()}-${String(nextDate.getMonth()+1).padStart(2,'0')}-${String(nextDate.getDate()).padStart(2,'0')}`;
+    }
+    const next = {
+      id, waterBill:0, preDiscount:0, baseFee:Number(source.baseFee)||18000,
+      units:source.units.map(u => ({house:u.house, previous:(Number(u.previous)||0)+(Number(u.usage)||0), usage:0, discounted:!!u.discounted}))
+    };
+    state.months.push(next); state.selectedId = id; persist(); changeTab('calc'); renderAll();
+    showToast('다음 달을 만들었습니다. 검침 사용량과 고지서 금액을 입력하세요.');
+  }
+  function exportBackup() {
+    const payload = JSON.stringify({...state, exportedAt:new Date().toISOString()}, null, 2);
+    if (window.AndroidBridge && typeof window.AndroidBridge.saveBackup === 'function') {
+      window.AndroidBridge.saveBackup(payload);
+    } else {
+      const blob = new Blob([payload], {type:'application/json'});
+      const url = URL.createObjectURL(blob); const a = document.createElement('a');
+      a.href = url; a.download = `수도요금_백업_${new Date().toISOString().slice(0,10)}.json`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast('백업 파일을 저장했습니다.');
+    }
+  }
+  function importBackup(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result||''));
+        if (!parsed || !Array.isArray(parsed.months) || parsed.months.length < 1) throw new Error('월별 데이터가 없습니다.');
+        for (const month of parsed.months) {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(month.id) || !Array.isArray(month.units) || month.units.length !== 18) throw new Error('백업 파일 형식이 올바르지 않습니다.');
+          month.waterBill = Math.max(0, Number(month.waterBill)||0);
+          month.preDiscount = Math.max(0, Number(month.preDiscount)||0);
+          month.baseFee = Math.max(0, Number(month.baseFee)||0);
+          month.units = month.units.map((u,i) => ({house:HOUSES[i], previous:Math.max(0,Number(u.previous)||0), usage:Math.max(0,Number(u.usage)||0), discounted:!!u.discounted}));
+        }
+        if (!parsed.months.some(m => m.id === parsed.selectedId)) parsed.selectedId = parsed.months[parsed.months.length-1].id;
+        if (!confirm('현재 휴대폰에 저장된 내역을 백업 파일 내용으로 바꿀까요?')) return;
+        state = {schemaVersion:1, selectedId:parsed.selectedId, months:parsed.months}; persist(); renderAll(); renderHistory();
+        showToast('백업 데이터를 복원했습니다.');
+      } catch (e) { showToast(`복원 실패: ${e.message||'파일을 확인해 주세요.'}`); }
+      $('importFile').value = '';
+    };
+    reader.onerror = () => showToast('백업 파일을 읽을 수 없습니다.');
+    reader.readAsText(file, 'UTF-8');
+  }
+
+  $('monthSelect').addEventListener('change', e => { state.selectedId = e.target.value; persist(); renderAll(); });
+  $('tabCalc').addEventListener('click', () => changeTab('calc'));
+  $('tabHistory').addEventListener('click', () => changeTab('history'));
+  $('newMonthBtn').addEventListener('click', createNextMonth);
+  $('historyNewBtn').addEventListener('click', createNextMonth);
+  $('exportBtn').addEventListener('click', exportBackup);
+  $('importBtn').addEventListener('click', () => $('importFile').click());
+  $('importFile').addEventListener('change', e => importBackup(e.target.files && e.target.files[0]));
+  $('historyList').addEventListener('click', e => {
+    const btn = e.target.closest('[data-open-month]');
+    if (!btn) return;
+    state.selectedId = btn.dataset.openMonth; persist(); changeTab('calc'); renderAll();
+  });
+  ['waterBill','preDiscount','baseFee'].forEach(key => {
+    const id = key === 'waterBill' ? 'waterBillInput' : key === 'preDiscount' ? 'preDiscountInput' : 'baseFeeInput';
+    $(id).addEventListener('input', e => {
+      selectedMonth()[key] = Math.max(0, Number(e.target.value)||0);
+      persist(); renderResults();
+    });
+  });
+  $('unitsContainer').addEventListener('input', e => {
+    const target = e.target;
+    const house = Number(target.dataset.house), field = target.dataset.field;
+    if (!house || !['previous','usage'].includes(field)) return;
+    const unit = selectedMonth().units.find(u => u.house === house);
+    if (!unit) return;
+    unit[field] = Math.max(0, Math.floor(Number(target.value)||0));
+    persist(); renderResults();
+  });
+  $('unitsContainer').addEventListener('change', e => {
+    const target = e.target;
+    if (target.dataset.field !== 'discounted') return;
+    const house = Number(target.dataset.house);
+    const unit = selectedMonth().units.find(u => u.house === house);
+    if (!unit) return;
+    unit.discounted = target.checked;
+    persist(); renderResults();
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
