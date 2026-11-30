@@ -172,6 +172,26 @@ public class MainActivity extends Activity {
             }
         }
 
+        @JavascriptInterface
+        public void shareText(String text) {
+            if (text == null || text.trim().isEmpty() || text.length() > 20000) {
+                showToast("공유할 내용이 올바르지 않습니다.");
+                return;
+            }
+            runOnUiThread(() -> {
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType("text/plain");
+                send.putExtra(Intent.EXTRA_SUBJECT, "수도요금 정산 결과");
+                send.putExtra(Intent.EXTRA_TEXT, text);
+                Intent chooser = Intent.createChooser(send, "수도요금 정산 결과 공유");
+                try {
+                    startActivity(chooser);
+                } catch (Exception e) {
+                    showToast("공유 화면을 열 수 없습니다.");
+                }
+            });
+        }
+
         private void showToast(String message) {
             runOnUiThread(() -> Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show());
         }

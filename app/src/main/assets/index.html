@@ -160,7 +160,7 @@
       <div class="units-grid" id="unitsContainer"></div>
 
       <section class="panel" style="margin-top:13px">
-        <div class="panel-head"><div><h2 class="panel-title">정산 요약</h2><div class="panel-desc">엑셀의 최종 합계 계산 방식과 동일합니다.</div></div></div>
+        <div class="panel-head"><div><h2 class="panel-title">정산 요약</h2><div class="panel-desc">엑셀의 최종 합계 계산 방식과 동일합니다.</div></div><button class="btn secondary small" id="shareBtn" type="button">공유</button></div>
         <div class="summary-grid">
           <div class="summary-box"><small>감면 전 수도료 합계</small><strong id="sumWaterRounded">0원</strong></div>
           <div class="summary-box"><small>감면 반영 수도료 합계</small><strong id="sumNet">0원</strong></div>
@@ -401,6 +401,35 @@
     renderAll();
     showToast('월별 내역을 삭제했습니다.');
   }
+  function shareResult() {
+    const month = selectedMonth();
+    const c = calc(month);
+    const lines = [
+      '[수도요금 정산 결과]',
+      `${safeDate(month.id)} 기준`,
+      '',
+      `· 최종 청구 합계: ${money(c.sumFinal)}`,
+      `· 총 사용량: ${number(c.usageTotal)}톤`,
+      `· 정산 세대: ${c.occupiedCount}세대${c.vacantCount ? ` (공실 ${c.vacantCount})` : ''}`,
+      `· 감면 대상: ${c.discountCount}가구 (가구당 ${money(c.discountEach)})`,
+      `· 감면 전 수도료 합계: ${money(c.sumWaterRounded)}`,
+      `· 감면 반영 수도료 합계: ${money(c.sumNet)}`,
+      `· 세대 기본료 합계: ${money(c.sumBase)}`,
+      '',
+      '■ 세대별 최종 합계'
+    ];
+    c.rows.forEach(r => lines.push(`${r.house}호: ${r.vacant ? '공실' : money(r.finalTotal)}`));
+    const text = lines.join('\n');
+    if (window.AndroidBridge && typeof window.AndroidBridge.shareText === 'function') {
+      window.AndroidBridge.shareText(text);
+      return;
+    }
+    if (navigator.share) {
+      navigator.share({ title: '수도요금 정산 결과', text }).catch(() => {});
+      return;
+    }
+    showToast('이 기기에서는 공유 기능을 사용할 수 없습니다.');
+  }
   function exportBackup() {
     const payload = JSON.stringify({...state, exportedAt:new Date().toISOString()}, null, 2);
     if (window.AndroidBridge && typeof window.AndroidBridge.saveBackup === 'function') {
@@ -443,6 +472,7 @@
   $('tabHistory').addEventListener('click', () => changeTab('history'));
   $('newMonthBtn').addEventListener('click', createNextMonth);
   $('historyNewBtn').addEventListener('click', createNextMonth);
+  $('shareBtn').addEventListener('click', shareResult);
   $('exportBtn').addEventListener('click', exportBackup);
   $('importBtn').addEventListener('click', () => $('importFile').click());
   $('importFile').addEventListener('change', e => importBackup(e.target.files && e.target.files[0]));
