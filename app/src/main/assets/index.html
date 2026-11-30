@@ -407,6 +407,8 @@
     const lines = [
       '[수도요금 정산 결과]',
       `${safeDate(month.id)} 기준`,
+      `· 수도단가: ${number(Math.round(c.unitPrice))}원 / 톤`,
+      `· 세대 기본료: ${money(month.baseFee)}`,
       '',
       `· 최종 청구 합계: ${money(c.sumFinal)}`,
       `· 총 사용량: ${number(c.usageTotal)}톤`,
